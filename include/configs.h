@@ -1,12 +1,12 @@
 #pragma once
 
 // ========  SYSTEM CONFIGURATION ===========
-#define FW_VERSION        "0.2.7.8"
+#define FW_VERSION        "0.2.7.9"
 #define WDT_TIMEOUT       45
 #define LOG_INTERVAL      300000
 #define SERIAL_BAUD_RATE        115200
 #define BOOTLOOP_CRASH_LIMIT    3
-#define SEND_TELEMETRY_INTERVAL      60000
+#define SEND_TELEMETRY_INTERVAL      40000
 // - Hardware Task: High priority for sensor reading and control
 #define TASK_HW_STACK_SIZE      12288
 #define TASK_HW_PRIORITY        3
