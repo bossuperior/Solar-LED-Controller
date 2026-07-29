@@ -13,6 +13,7 @@
 #include <freertos/task.h>
 
 extern TaskHandle_t TaskHardware;
+extern TaskHandle_t TaskIR;
 
 void OTAManager::checkUpdate(String currentVersion, LogManager *sysLogger, PowerManager *pm, BlynkManager *bk, bool force)
 {
@@ -155,14 +156,18 @@ void OTAManager::checkUpdate(String currentVersion, LogManager *sysLogger, Power
     WiFi.setSleep(false);
     esp_task_wdt_reset();
     esp_task_wdt_delete(TaskHardware); // prevent WDT timeout on suspended task during flash
+    esp_task_wdt_delete(TaskIR);
     esp_task_wdt_delete(NULL);         // unsubscribe CommLoop — download can stall longer than WDT timeout
     vTaskSuspend(TaskHardware);
+    vTaskSuspend(TaskIR);
     t_httpUpdate_return ret = httpUpdate.update(client, SECRET_OTA_UPDATE_URL);
     WiFi.setSleep(true);
     if (ret != HTTP_UPDATE_OK)
     {
         esp_task_wdt_add(TaskHardware); // re-subscribe before resume to avoid WDT fire on wake
+        esp_task_wdt_add(TaskIR);
         vTaskResume(TaskHardware);
+        vTaskResume(TaskIR);
         esp_task_wdt_add(NULL);         // re-subscribe CommLoop
         isUpdating = false;
     }
@@ -204,6 +209,11 @@ void OTAManager::triggerRollback(BlynkManager* bk, LogManager* logger)
         if (m_logger) m_logger->sysLog("SYSTEM", "Rolling back to previous version...");
         if (m_blynk) m_blynk->sendLog("⚠️ กำลังย้อนกลับไปเวอร์ชันก่อนหน้า...");
 
+        esp_task_wdt_delete(TaskHardware);
+        esp_task_wdt_delete(TaskIR);
+        vTaskSuspend(TaskHardware);
+        vTaskSuspend(TaskIR);
+
         if (Update.rollBack())
         {
             if (m_logger) m_logger->sysLog("SYSTEM", "Rollback successful! Rebooting...");
@@ -216,6 +226,10 @@ void OTAManager::triggerRollback(BlynkManager* bk, LogManager* logger)
         {
             if (m_logger) m_logger->sysLog("ERROR", "Rollback failed!");
             if (m_blynk) m_blynk->sendLog("❌ การย้อนกลับเวอร์ชันล้มเหลว!");
+            esp_task_wdt_add(TaskHardware);
+            esp_task_wdt_add(TaskIR);
+            vTaskResume(TaskHardware);
+            vTaskResume(TaskIR);
         }
     }
     else

@@ -72,36 +72,21 @@ void LightManager::handle(int currentHour, int currentMinute)
     // Periodic stimulation: resend IR to prevent dimmer from losing state
     if (shouldBeOn && !isManualMode)
     {
-        bool beforeMidnight = (currentHour >= LIGHT_STIM_CUTOFF_HOUR);
-        bool at4am = (currentHour == LIGHT_STIM_4AM_HOUR && currentMinute == 0);
-
-        if (beforeMidnight)
+        if (_lastStimulateMs == 0)
         {
-            if (_lastStimulateMs == 0)
-            {
-                _lastStimulateMs = millis();
-            }
-            else if (millis() - _lastStimulateMs >= LIGHT_STIM_INTERVAL_MS)
-            {
-                _pendingStim = true;
-                _lastStimulateMs = millis();
-                if (m_logger)
-                    m_logger->sysLog("LIGHT", "Periodic stimulate (2h)");
-            }
+            _lastStimulateMs = millis();
         }
-        else if (at4am && !_stimulatedAt4am)
+        else if (millis() - _lastStimulateMs >= LIGHT_STIM_INTERVAL_MS)
         {
             _pendingStim = true;
-            _stimulatedAt4am = true;
             _lastStimulateMs = millis();
             if (m_logger)
-                m_logger->sysLog("LIGHT", "Stimulate at 4AM");
+                m_logger->sysLog("LIGHT", "Periodic stimulate (1h 45m)");
         }
     }
     else
     {
         _lastStimulateMs = 0;
-        _stimulatedAt4am = false;
         _pendingStim = false;
     }
 
@@ -166,21 +151,18 @@ void LightManager::executeIR()
     {
     case IR_ON_SEMI:
         irsend.sendNEC(IR_CODE_SEMI, IR_BITS);
-        vTaskDelay(pdMS_TO_TICKS(50));
+        vTaskDelay(pdMS_TO_TICKS(40));
         irsend.sendNEC(IR_CODE_SEMI, IR_BITS);
-        vTaskDelay(pdMS_TO_TICKS(150));
         break;
     case IR_OFF:
         irsend.sendNEC(IR_CODE_OFF, IR_BITS);
-        vTaskDelay(pdMS_TO_TICKS(50));
+        vTaskDelay(pdMS_TO_TICKS(40));
         irsend.sendNEC(IR_CODE_OFF, IR_BITS);
-        vTaskDelay(pdMS_TO_TICKS(150));
+        vTaskDelay(pdMS_TO_TICKS(40));
         irsend.sendNEC(IR_CODE_OFF, IR_BITS);
-        vTaskDelay(pdMS_TO_TICKS(150));
         break;
     case IR_STIM_SEMI:
         irsend.sendNEC(IR_CODE_SEMI, IR_BITS);
-        vTaskDelay(pdMS_TO_TICKS(150));
         break;
     default:
         break;

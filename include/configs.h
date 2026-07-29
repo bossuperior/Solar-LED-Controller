@@ -40,9 +40,7 @@
 #define FAN_MIN_TEMP_LIMIT      30.0f
 
 // //  ========  LIGHT & IR SETTINGS (NEC) ========
-#define LIGHT_STIM_INTERVAL_MS  (2UL * 3600 * 1000) // resend every 2 hours
-#define LIGHT_STIM_CUTOFF_HOUR  12                   // stimulate only when hour >= 12 (evening before midnight)
-#define LIGHT_STIM_4AM_HOUR     4                    // one extra stimulate at 4:00 AM
+#define LIGHT_STIM_INTERVAL_MS  (105UL * 60 * 1000) // resend every 1 hour and 45 minutes
 #define IR_BITS                 32
 #define IR_CODE_ON              0xFFC23D
 #define IR_CODE_OFF             0xFFB04F

@@ -20,7 +20,6 @@ private:
     SemaphoreHandle_t _irMutex = nullptr;
     String lightMode = "ปิด";
     unsigned long _lastStimulateMs = 0;
-    bool _stimulatedAt4am = false;
     bool _pendingStim = false;
 
 public:

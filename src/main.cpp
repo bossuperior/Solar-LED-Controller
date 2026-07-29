@@ -65,8 +65,18 @@ unsigned long lastLogSent = 0;
 void HardwareLoop(void *pvParameters)
 {
   esp_task_wdt_add(NULL);
+  bool crashTimerCleared = false;
   for (;;)
   {
+    if (!crashTimerCleared && millis() > 60000)
+    {
+      if (crashCounter > 0) crashCounter = 0;
+      crashTimerCleared = true;
+    }
+
+    temp.update();
+    monitor.monitor(&power, &temp, &fan, &timer);
+
     if (xSemaphoreTake(mutexKey, pdMS_TO_TICKS(100)) == pdTRUE)
     {
       timer.handle();
@@ -74,10 +84,8 @@ void HardwareLoop(void *pvParameters)
       timer.getCurrentTime(now);
       int h = now.tm_hour;
       int m = now.tm_min;
-      temp.update();
       fan.handle(&temp);
       light.handle(h, m);
-      monitor.monitor(&power, &temp, &fan, &timer);
       xSemaphoreGive(mutexKey);
     }
     if (monitor.isPendingReboot())
@@ -122,16 +130,19 @@ void CommLoop(void *pvParameters)
       static String send_light = "ปิดไฟ";
       bool doLog = false;
 
-      // Mutex to safely read shared data and check conditions without blocking for too long
+      // Hardware I/O (blocking)
+      send_v = power.getVoltage();
+
       std::vector<String> pending;
+      while (monitor.hasAlert())
+      {
+        String alertTxt = monitor.getAlert();
+        pending.push_back(alertTxt);
+      }
+
+      // Mutex to safely read shared data and check conditions without blocking for too long
       if (xSemaphoreTake(mutexKey, pdMS_TO_TICKS(150)) == pdTRUE)
       {
-        while (monitor.hasAlert())
-        {
-          String alertTxt = monitor.getAlert();
-          pending.push_back(alertTxt);
-        }
-        send_v = power.getVoltage();
         cachedVoltage = send_v;
         send_buck_t = temp.getBuckTemp();
         send_chip_t = temp.getChipTemp();

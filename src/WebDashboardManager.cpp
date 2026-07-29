@@ -43,14 +43,20 @@ void WebDashboardManager::begin(LogManager *sysLogger, LightManager *light, Powe
     server.on("/log", HTTP_GET, [this]() {
         if (m_logger != nullptr) {
             String logData = m_logger->getTailLogs(WEB_LOG_MAX_LENGTH);
-            logData.replace("&", "&amp;");
-            logData.replace("<", "&lt;");
-            logData.replace(">", "&gt;");
+            String escapedData;
+            escapedData.reserve(logData.length() + logData.length() / 10);
+            for (size_t i = 0; i < logData.length(); i++) {
+                char c = logData[i];
+                if (c == '&') escapedData += "&amp;";
+                else if (c == '<') escapedData += "&lt;";
+                else if (c == '>') escapedData += "&gt;";
+                else escapedData += c;
+            }
 
             server.setContentLength(CONTENT_LENGTH_UNKNOWN);
             server.send(200, "text/html", "");
             server.sendContent("<html><body style='background:#0f172a;color:#10b981;font-family:monospace;padding:20px;white-space:pre-wrap;'>");
-            server.sendContent(logData);
+            server.sendContent(escapedData);
             server.sendContent("</body></html>");
             server.sendContent("");
         } else {
@@ -145,7 +151,7 @@ void WebDashboardManager::handleStatus()
         }
         xSemaphoreGive(*m_mutex);
 
-        DynamicJsonDocument doc(WEB_JSON_DOC_SIZE);
+        StaticJsonDocument<WEB_JSON_DOC_SIZE> doc;
         doc["firmware"] = m_fw;
         doc["uptime_sec"] = uptime;
         doc["volt"] = v;

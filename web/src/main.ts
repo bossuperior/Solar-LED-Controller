@@ -130,8 +130,18 @@ window.saveSchedule = async function(isActive: number | boolean): Promise<void> 
             return;
         }
 
-        const [sH, sM] = start.split(':');
-        const [eH, eM] = end.split(':');
+        const sParts = start.split(':');
+        const eParts = end.split(':');
+        const sH = parseInt(sParts[0] || '0', 10);
+        const sM = parseInt(sParts[1] || '0', 10);
+        const eH = parseInt(eParts[0] || '0', 10);
+        const eM = parseInt(eParts[1] || '0', 10);
+        
+        if (sH < 0 || sH > 23 || eH < 0 || eH > 23 || sM < 0 || sM > 59 || eM < 0 || eM > 59) {
+            showToast("รูปแบบเวลาไม่ถูกต้อง! ⚠️");
+            return;
+        }
+
         url += `&sh=${sH}&sm=${sM}&eh=${eH}&em=${eM}`;
     } else {
         url += '&sh=0&sm=0&eh=0&em=0'; 
@@ -142,7 +152,7 @@ window.saveSchedule = async function(isActive: number | boolean): Promise<void> 
         if (response.ok) {
             showToast(isActive ? "บันทึกเวลาเปิด-ปิดอัตโนมัติแล้ว 💾" : "ปิดระบบอัตโนมัติแล้ว ❌");
             isFirstLoad = true;
-            fetchStatus();
+            await fetchStatus();
         } else {
             showToast("บันทึกไม่สำเร็จ ⚠️");
         }
@@ -167,5 +177,8 @@ function showToast(message: string): void {
     }
 }
 
-fetchStatus();
-setInterval(fetchStatus, 3000);
+async function pollStatus() {
+    await fetchStatus();
+    setTimeout(pollStatus, 3000);
+}
+pollStatus();

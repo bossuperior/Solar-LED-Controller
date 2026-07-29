@@ -31,7 +31,7 @@ void FanManager::handle(TempManager *tm)
         targetSpeed = FAN_DEFAULT_MAX_SPEED;
     }
     // Safety Mode if sensor reading is invalid (e.g., NaN or negative)
-    else if (isnan(buckTemp) || buckTemp < 0.0)
+    else if (isnan(buckTemp) || buckTemp == DEVICE_DISCONNECTED_C)
     {
         targetSpeed = FAN_DEFAULT_MAX_SPEED;
         isSensorError = true;
