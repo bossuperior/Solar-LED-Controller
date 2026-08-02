@@ -233,4 +233,18 @@ void LightManager::setScheduleActive(bool enable)
     }
 }
 
-bool LightManager::getCustomScheduleActive() { return isCustomScheduleActive; }
+bool LightManager::getCustomScheduleActive()
+{
+    return isCustomScheduleActive;
+}
+
+void LightManager::forceStimulate()
+{
+    if (lastOnState && !isManualMode)
+    {
+        _pendingStim = true;
+        _lastStimulateMs = millis();
+        if (m_logger)
+            m_logger->sysLog("LIGHT", "Forced stimulate (Blynk online)");
+    }
+}

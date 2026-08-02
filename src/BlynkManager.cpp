@@ -90,10 +90,21 @@ BLYNK_WRITE(V1)
 BLYNK_CONNECTED()
 {
     Blynk.syncVirtual(V1, V9, V10);
-    if (b_light)
+    
+    bool lightOn = false;
+    bool scheduleActive = false;
+    
+    if (b_light && b_mutex)
     {
-        Blynk.virtualWrite(V0, b_light->isLightOn() ? 1 : 0);
-        Blynk.virtualWrite(V3, b_light->getCustomScheduleActive() ? 1 : 0);
+        if (xSemaphoreTake(*b_mutex, pdMS_TO_TICKS(100)) == pdTRUE)
+        {
+            lightOn = b_light->isLightOn();
+            scheduleActive = b_light->getCustomScheduleActive();
+            b_light->forceStimulate();
+            xSemaphoreGive(*b_mutex);
+        }
+        Blynk.virtualWrite(V0, lightOn ? 1 : 0);
+        Blynk.virtualWrite(V3, scheduleActive ? 1 : 0);
     }
 
     if (b_logger)
